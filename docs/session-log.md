@@ -1158,3 +1158,40 @@ Mutations: each alone behind git diff --stat. As at the first day of the
 Next: plan S33, fct_patient_events: incremental on events, which do
       arrive late; ADR-018's watermark-on-arrival point decides what the
       lookback reads.
+
+## S33 - 2026-11-30
+Did: plan S33, the events fact. fct_patient_events: incremental, loading
+     the staged events whose event_id the fact does not hold (ADR-025),
+     merge on event_id; the version of the patient's prescriber in effect
+     at event_timestamp, on half-open ranges; event_date as the UTC date;
+     created_at kept (ADR-018). assert_fct_patient_events_matches_staging
+     compares event ids and content hashes. Two unit tests: the as-at join
+     (a version boundary and a UTC date), and which events an incremental
+     run loads. 159 data tests, 10 unit tests. Commit bd503e5.
+Decided: ADR-025. Amends plan S33's "incremental on event timestamp", the
+     spec's lookback window and ADR-024's expectation that it fits here:
+     events are append-only, so what is new is what is missing, an exact
+     comparison with no clock. Neither fact has a lookback window. Notes
+     on ADR-018 and ADR-024 point to it.
+Recon: 77,192 events in one batch from 5,000 patients, 2019-01-01 to
+     2023-12-30; 73,465 fills and 3,727 discontinuations, so 1,273
+     patients are censored. Their prescribers are 1,089 of the 1,100 NPIs
+     in the 2023 release.
+Verified: every event once, every one backfilled, one load time after the
+     first build.
+Drill: a rerun loaded nothing. The 345 events of 1 to 7 March 2021,
+     removed from the fact as if they had landed after its last load,
+     failed the staging check with 345; the next run loaded those 345 and
+     nothing else.
+Mutations: each alone behind git diff --stat. Filter dropped: the
+     incremental unit test failed (events 1 to 3 came through). Ranges
+     closed at the end: the as-at unit test failed (event 3, on the
+     boundary, joined both versions). The plan's event_timestamp watermark
+     with a three-day lookback, against the same week: a green run that
+     reloaded 10 events from 28 to 30 December 2023 and left the 345 out;
+     the staging check failed with 345, and the restored rule loaded them
+     on the next run without a full refresh. All as predicted.
+Next: plan S34, agg_specialty_route_share (accessories out, product_type
+      'drug') and mart_survival_cohort; whether the aggregate reads
+      dim_provider and retires int_providers__specialty_grouped (open
+      since S31).

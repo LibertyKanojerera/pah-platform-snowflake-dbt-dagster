@@ -5,6 +5,9 @@
 Accepted 2026-11-09. Corrects the plan item at `docs/plan.md` S18, which
 specifies an `event_timestamp` high-water mark.
 
+Amended by ADR-025: an incremental dbt model needs its own rule for what is
+new, so the watermark choice is not invisible downstream (Consequences).
+
 ## Context
 
 The Postgres application source is extracted incrementally: each run reads

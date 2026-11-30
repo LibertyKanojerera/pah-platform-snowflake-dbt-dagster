@@ -5,6 +5,7 @@ Amends: the spec's fct_claims "merge strategy" and "lookback window"
 Related: ADR-010 (prove a test can fail), ADR-018 (watermark on arrival,
 not event time), ADR-021 (staging resolves landing), ADR-023 (provider
 history)
+Amended by: ADR-025 (the events fact needs no lookback window either)
 
 ## Context
 
