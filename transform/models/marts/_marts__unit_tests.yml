@@ -174,3 +174,93 @@ unit_tests:
       rows:
         - {prescriber_npi: "1000000001", data_year: 2020, _batch_id: b2020}
         - {prescriber_npi: "1000000003", data_year: 2021, _batch_id: b2021}
+
+  - name: fct_patient_events_provider_as_at_event
+    description: >
+      Patient 1's prescriber has the two versions the fct_claims tests use:
+      p1 until 2020-06-01, first observed 2019-03-01, then p2. Events take
+      the version in effect at event_timestamp: 2019-01-15 is p1 and
+      backfilled, 2019-06-01 is p1, an event exactly at 2020-06-01 is p2
+      only (the ranges are half-open), and 8 pm New York time on
+      2020-12-31 is p2 on the UTC date 2021-01-01. Patient 2's prescriber
+      has one version first observed in 2026, so its event is backfilled.
+    model: fct_patient_events
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__patient_events')
+        format: sql
+        rows: &fct_patient_events_staged_rows |
+          select
+              v.event_id,
+              v.patient_id,
+              'fill' as event_type,
+              cast(v.event_timestamp as timestamp with time zone) as event_timestamp,
+              'oral' as route,
+              30 as days_supply,
+              cast('2026-11-10 00:00:00+00' as timestamp with time zone) as created_at,
+              'app_postgres' as _source,
+              v._batch_id,
+              'part-0000.parquet' as _file_name,
+              cast('2026-11-10 00:00:00+00' as timestamp with time zone) as _ingested_at,
+              cast('2026-11-10 00:00:00+00' as timestamp with time zone) as _extracted_at,
+              cast(v.event_id as varchar) as _source_row_hash
+          from (
+              values
+                  (1, 1, '2019-01-15 00:00:00+00', 'b1'),
+                  (2, 1, '2019-06-01 00:00:00+00', 'b2-relanded'),
+                  (3, 1, '2020-06-01 00:00:00+00', 'b1'),
+                  (4, 1, '2020-12-31 20:00:00-05', 'b1'),
+                  (5, 2, '2022-05-05 00:00:00+00', 'b1')
+          ) as v (event_id, patient_id, event_timestamp, _batch_id)
+      - input: ref('stg_app__patients')
+        format: sql
+        rows: &fct_patient_events_patients |
+          select
+              v.patient_id,
+              v.prescriber_npi
+          from (
+              values
+                  (1, '1000000001'),
+                  (2, '1000000003')
+          ) as v (patient_id, prescriber_npi)
+      - input: ref('dim_provider')
+        format: sql
+        rows: *fct_claims_providers
+    expect:
+      rows:
+        - {event_id: 1, provider_key: p1, event_date: 2019-01-15, is_provider_backfilled: true}
+        - {event_id: 2, provider_key: p1, event_date: 2019-06-01, is_provider_backfilled: false}
+        - {event_id: 3, provider_key: p2, event_date: 2020-06-01, is_provider_backfilled: false}
+        - {event_id: 4, provider_key: p2, event_date: 2021-01-01, is_provider_backfilled: false}
+        - {event_id: 5, provider_key: p3, event_date: 2022-05-05, is_provider_backfilled: true}
+
+  - name: fct_patient_events_incremental_loads_only_missing_events
+    description: >
+      An incremental run, with the fact already holding events 1 to 3.
+      Only events 4 and 5 come through. Event 2 has been landed again in a
+      later batch, but the fact holds it, so it is not reloaded.
+    model: fct_patient_events
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: ref('stg_app__patient_events')
+        format: sql
+        rows: *fct_patient_events_staged_rows
+      - input: ref('stg_app__patients')
+        format: sql
+        rows: *fct_patient_events_patients
+      - input: ref('dim_provider')
+        format: sql
+        rows: *fct_claims_providers
+      - input: this
+        format: sql
+        rows: |
+          select v.event_id
+          from (values (1), (2), (3)) as v (event_id)
+    expect:
+      rows:
+        - {event_id: 4}
+        - {event_id: 5}

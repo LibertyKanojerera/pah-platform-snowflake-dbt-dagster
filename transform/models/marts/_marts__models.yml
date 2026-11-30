@@ -126,3 +126,47 @@ models:
       - name: _loaded_at
         description: When the row's release year last loaded (dbt's run_started_at).
         data_tests: [not_null]
+
+  - name: fct_patient_events
+    description: >
+      Patient events fact: one row per event, a fill or a discontinuation.
+      Incremental on what the fact lacks (ADR-025): a run loads the staged
+      events whose event_id the fact does not hold, so an event that lands
+      late loads whatever its event_timestamp; merge on event_id.
+      provider_key is the version of the patient's prescriber in effect at
+      event_timestamp. assert_fct_patient_events_matches_staging holds the
+      fact to staging event for event.
+    columns:
+      - name: event_id
+        data_tests: [not_null, unique]
+      - name: patient_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_app__patients')
+                field: patient_id
+      - name: provider_key
+        description: The version of the patient's prescriber in effect at event_timestamp.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_provider')
+                field: provider_key
+      - name: event_date
+        description: The UTC date of event_timestamp.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: event_type
+        data_tests: [not_null]
+      - name: is_provider_backfilled
+        description: True when the joined provider version was first observed after the event (ADR-023).
+        data_tests: [not_null]
+      - name: _loaded_at
+        description: When the event loaded (dbt's run_started_at).
+        data_tests: [not_null]
