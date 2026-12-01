@@ -1246,3 +1246,39 @@ Lesson: an append (cat >>) is not idempotent; check wc -l before pasting
 Next: plan S35: retire int_providers__specialty_grouped (the
       generator-rule test moves to dim_provider, and the cross-check goes
       with it), then the layer reconciliation the plan names.
+
+## S35 - 2026-12-01
+Did: plan S35. Retired int_providers__specialty_grouped: the
+     generator-rule test now reads dim_provider's current versions against
+     stg_nppes__providers' taxonomy description, and the S31 cross-check
+     went with the model. Every prescriber in use still needs a version,
+     through the provider_key relationships tests on both facts and the
+     cohort (commit 0ca4e44). Added the layer reconciliation the plan
+     names: assert_staging_reconciles_to_landing, one count per source
+     with CMS counted against the batches staging chose, and equal_rowcount
+     from dim_provider to int_providers__history and from dim_drug to
+     int_drugs__route_resolved (commit 7dc9c43). 14 models, 178 data
+     tests, 11 unit tests; the whole project builds in about nine seconds,
+     203 nodes.
+Reconciliation map, landing to marts:
+     landing to staging: assert_staging_reconciles_to_landing (S35).
+     staging to intermediate: int_claims equal_rowcount (S29), route
+     resolution keeps every claim row (S28), history current matches
+     staging (S30).
+     intermediate to dimensions: the two equal_rowcounts (S35).
+     staging to facts: both facts match staging row for row (S32, S33).
+     facts to marts: the aggregate reconciles to fct_claims by year, the
+     cohort's rows equal the patients', and its follow-up matches the
+     fills (S34).
+Recon: each source has landed once: CMS 10,871 rows in 12 batches, NPPES
+     2,239, patients 5,000 and events 77,192. Staging's dedup rules
+     therefore choose nothing on real data; only S26's unit tests
+     exercise them.
+Mutations: the covariate moved to critical care (207RC0200X) failed the
+     repointed generator test with 1,197 rows. Staging keeping each
+     patient's second landing failed the landing reconciliation with 1
+     row (patients: 5,000 landed, 0 staged). All as predicted.
+Schedule: on plan; the slip contingency (pruning) was not needed.
+Next: plan S36, advanced tests: the CMS suppression-rate band, the
+      suppression_adjusted_benes decision (S34), and dbt_expectations for
+      distribution drift.
