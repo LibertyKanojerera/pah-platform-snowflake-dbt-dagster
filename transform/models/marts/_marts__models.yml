@@ -225,6 +225,62 @@ models:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "(discontinuation_date is null) = (not is_discontinued)"
+      # Distribution drift against generate.py's design (S36). Each covariate
+      # level whose log hazard ratio S46 must recover keeps its share within
+      # four standard errors of the weight the generator drew it with:
+      # z = (share - weight) / sqrt(weight * (1 - weight) / n). Chance alone
+      # puts |z| above 4 about once in 16,000 draws, so a failure means the
+      # pipeline moved the distribution: patients lost or duplicated
+      # selectively, or a covariate remapped on the way through. The
+      # reference levels (oral, tier 1, under 75) are the remainder.
+      - dbt_expectations.expression_between:
+          name: cohort_route_inhaled_share_matches_generator
+          arguments:
+            expression: >-
+              (avg(case when initial_route = 'inhaled' then 1.0 else 0.0 end) - 0.27)
+              / sqrt(0.27 * 0.73 / count(*))
+            min_value: -4
+            max_value: 4
+      - dbt_expectations.expression_between:
+          name: cohort_route_parenteral_share_matches_generator
+          arguments:
+            expression: >-
+              (avg(case when initial_route = 'parenteral' then 1.0 else 0.0 end) - 0.03)
+              / sqrt(0.03 * 0.97 / count(*))
+            min_value: -4
+            max_value: 4
+      - dbt_expectations.expression_between:
+          name: cohort_copay_tier_2_share_matches_generator
+          arguments:
+            expression: >-
+              (avg(case when copay_tier = 2 then 1.0 else 0.0 end) - 0.30)
+              / sqrt(0.30 * 0.70 / count(*))
+            min_value: -4
+            max_value: 4
+      - dbt_expectations.expression_between:
+          name: cohort_copay_tier_3_share_matches_generator
+          arguments:
+            expression: >-
+              (avg(case when copay_tier = 3 then 1.0 else 0.0 end) - 0.25)
+              / sqrt(0.25 * 0.75 / count(*))
+            min_value: -4
+            max_value: 4
+      - dbt_expectations.expression_between:
+          name: cohort_copay_tier_4_share_matches_generator
+          arguments:
+            expression: >-
+              (avg(case when copay_tier = 4 then 1.0 else 0.0 end) - 0.15)
+              / sqrt(0.15 * 0.85 / count(*))
+            min_value: -4
+            max_value: 4
+      - dbt_expectations.expression_between:
+          name: cohort_age_75_plus_share_matches_generator
+          arguments:
+            expression: >-
+              (avg(case when age_band = '75+' then 1.0 else 0.0 end) - 0.25)
+              / sqrt(0.25 * 0.75 / count(*))
+            min_value: -4
+            max_value: 4
     columns:
       - name: patient_id
         data_tests: [not_null, unique]

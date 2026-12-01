@@ -1,3 +1,7 @@
 packages:
   - package: dbt-labs/dbt_utils
     version: [">=1.4.0", "<2.0.0"]
+  # calogica's dbt_expectations ends at 0.10.4; Metaplane maintains it from
+  # 0.10.5. It brings godatadriven/dbt_date with it.
+  - package: metaplane/dbt_expectations
+    version: [">=0.10.10", "<0.11.0"]
