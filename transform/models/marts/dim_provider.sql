@@ -11,10 +11,10 @@
 -- backfilled version. The facts carry that flag (S32, S33), because it
 -- describes the join, not the provider.
 --
--- specialty_category and is_pulmonary_disease repeat the rules in
--- int_providers__specialty_grouped, applied per version instead of to the
--- current lookup. assert_dim_provider_current_matches_specialty_grouped
--- holds the two implementations to the same answer.
+-- specialty_category and is_pulmonary_disease are resolved here and nowhere
+-- else; S35 retired int_providers__specialty_grouped, which repeated them.
+-- assert_pulmonary_disease_flag_matches_generator_rule holds the covariate
+-- to generate.py's rule.
 
 with history as (
     select * from {{ ref('int_providers__history') }}

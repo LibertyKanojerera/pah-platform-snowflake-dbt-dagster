@@ -492,7 +492,7 @@ against 12 drug claims).
 ### Prescriber covariate (research question two)
 
 Research question two's prescriber covariate is is_pulmonary_disease in
-int_providers__specialty_grouped: primary taxonomy 207RP1001X (Internal
+dim_provider: primary taxonomy 207RP1001X (Internal
 Medicine, Pulmonary Disease). It is narrower than research question one's
 pulmonology category, which also holds critical care (207RC0200X, 154
 providers), sleep medicine (207RS0012X, 10) and anesthesiology critical
