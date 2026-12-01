@@ -1195,3 +1195,54 @@ Next: plan S34, agg_specialty_route_share (accessories out, product_type
       'drug') and mart_survival_cohort; whether the aggregate reads
       dim_provider and retires int_providers__specialty_grouped (open
       since S31).
+
+## S34 - 2026-12-01
+Did: plan S34, the two research marts. agg_specialty_route_share: drug
+     claims by specialty category, route and data year, read through
+     fct_claims to dim_provider (specialty as at the end of the data year)
+     and dim_drug (accessories out); claims, rows, prescribers, drug cost,
+     suppressed and backfilled row counts, and two shares that do not add
+     up. mart_survival_cohort: one row per patient, with covariates, the
+     prescriber as at index_date, is_discontinued, and duration_days to
+     the discontinuation or to the study end (var survival_study_end,
+     2023-12-31, generate.py's STUDY_END). Tests: reconciliation to
+     fct_claims by year, shares summing to one, follow-up matching fills,
+     one discontinuation per patient, and a unit test for the cohort. 182
+     data tests, 11 unit tests. Commits da6bfd6 and a2f6ae5.
+Decided: the aggregate reads the facts and dimensions, so
+     int_providers__specialty_grouped has nothing left to do; it retires
+     at S35. Beneficiary counts are not aggregated (10,098 of 10,792 drug
+     rows suppressed); the spec's suppression_adjusted_benes macro is a
+     decision for S36. Models use no aggregate FILTER clause, which
+     Snowflake lacks.
+Recon: 397,034 drug claims on 10,792 rows; the 79 accessory rows (1,028
+     claims) all have beneficiaries suppressed. 168 cells over 92
+     specialty years. Drug-only totals: pulmonology 216,319, cardiology
+     110,944, advanced practice 49,462, unspecified 6,558, primary care
+     6,520, other 2,743, unknown 2,593, pediatrics 1,895. Cohort: 5,000
+     patients, 3,727 discontinued, 1,273 censored, 3 with zero duration;
+     durations run from 0 to 1,818 days, at least 184 when censored.
+     2,387 patients (47.7%) have a pulmonary-disease prescriber.
+Verified: route totals match S28's table exactly (oral 345,547, inhaled
+     46,092, parenteral 5,395); fills (73,465) and prescribers (1,089)
+     match S33.
+Mutations: accessories counted as drugs: the reconciliation failed for 9
+     years, 2016 to 2024. Route share over the whole year: the shares
+     test failed with 92, every specialty year. Prescriber as of today:
+     the unit test failed (patient 1 moved to p2 and lost the covariate).
+     A second discontinuation: the one-per-patient test failed with 1.
+     Censoring a day early did not run the first time (see Incident);
+     rerun, the fills test failed with 47, the censored patients on a
+     30-day boundary. All as predicted.
+Incident: the cohort's YAML block was appended twice, pasted again after
+     the terminal display garbled (246 lines became 286; the commit had
+     447 insertions, not 407). Partial parsing hid the duplicate until
+     the censoring mutation's --vars forced a full parse, which failed to
+     compile, so that mutation never ran and its passing tests read the
+     unchanged table. Fixed in a2f6ae5.
+Lesson: an append (cat >>) is not idempotent; check wc -l before pasting
+     a block again. Commit blocks now run dbt parse --no-partial-parse
+     first.
+Next: plan S35: retire int_providers__specialty_grouped (the
+      generator-rule test moves to dim_provider, and the cross-check goes
+      with it), then the layer reconciliation the plan names.
