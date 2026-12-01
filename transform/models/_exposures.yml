@@ -1,0 +1,69 @@
+version: 2
+
+# Downstream consumers. Each is declared before it is built, so the models
+# it will read are fixed, tested and shown in the lineage graph first;
+# meta.status says which ones exist yet.
+
+exposures:
+  - name: streamlit_app
+    label: Streamlit dashboard
+    type: application
+    maturity: low
+    description: >
+      Planned at S47 to S49, not built yet. Three views: specialty by route
+      share, stratified Kaplan-Meier curves, and Cox hazard ratios against
+      1.0. The survival views read the survival model's outputs, written
+      back after S46, which read the cohort below. Deployed to Streamlit
+      Community Cloud from a committed DuckDB file, so it outlives the
+      Snowflake trial.
+    depends_on:
+      - ref('agg_specialty_route_share')
+      - ref('mart_survival_cohort')
+    owner:
+      name: Liberty Kanojerera
+    meta:
+      status: planned
+      sessions: S47 to S49
+      code: app/app.py
+
+  - name: survival_model
+    label: Survival model (Kaplan-Meier and Cox)
+    type: analysis
+    maturity: low
+    description: >
+      Planned at S45 and S46, not built yet: the Databricks build's
+      survival notebook ported as Dagster assets (survival_cohort,
+      km_curves, cox_hazard_ratios) using lifelines, outside dbt because
+      lifelines is not in Snowflake's Anaconda channel (checked again at
+      S45). The concordance index is asserted near 0.647, the Databricks
+      build's value, as a regression check, and the fitted coefficients
+      against generate.py's ground truth.
+    depends_on:
+      - ref('mart_survival_cohort')
+    owner:
+      name: Liberty Kanojerera
+    meta:
+      status: planned
+      sessions: S45 to S46
+
+  - name: power_bi_report
+    label: Power BI report
+    type: dashboard
+    maturity: low
+    description: >
+      Planned at S63, not repointed yet: the Databricks build's two-page
+      report, repointed at Snowflake in Import mode. It reads the star
+      schema: the claims fact, its three dimensions and the aggregate. Its
+      measures keep the caveats documented here: shares and prescriber
+      counts re-aggregate from claims, and beneficiaries are not summed.
+    depends_on:
+      - ref('fct_claims')
+      - ref('dim_provider')
+      - ref('dim_drug')
+      - ref('dim_date')
+      - ref('agg_specialty_route_share')
+    owner:
+      name: Liberty Kanojerera
+    meta:
+      status: planned
+      sessions: S63
