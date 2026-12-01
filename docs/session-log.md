@@ -1330,3 +1330,36 @@ Process: pre-commit stashes unstaged changes, packages.yml and its lock
 Next: plan S37, docs and gate G3: a description on every model and
       column, exposures for Streamlit, Power BI and the survival notebook,
       dbt docs generate.
+
+## S37 - 2026-12-01
+Did: plan S37, docs and gate G3. Every model and column described: 61
+     shared docs blocks in transform/models/_docs.md (provenance, the CMS
+     volumes, provider and patient attributes) referenced from all five
+     models files, an overview page for the docs site, and the three
+     project macros (commit 0bac289). Exposures for the Streamlit app, the
+     survival model and the Power BI report, declared before they are
+     built and marked planned. scripts/check_dbt_docs.py reads
+     manifest.json and catalog.json and fails on a missing description or
+     on a documented column the model no longer produces (commit
+     dfa3b3d). Tests unchanged: 188 data, 11 unit.
+GATE G3 passed: dbt build PASS=213, plus 3 exposure no-ops, in 8.9
+     seconds; dbt docs generate wrote the catalog; the three exposures
+     resolve, with 9 models upstream of Power BI; the coverage check reads
+     16 models and seeds, 258 columns, 0 problems. The modeling bullet is
+     true now, except "published", which waits for hosted docs at S51.
+Baseline: before S37 the same check found 170 of 221 checkable columns
+     undocumented. Every model already had a description; the YAML listed
+     only the columns that carried tests.
+Mutations: a deleted description failed the check with 1; a documented
+     column renamed failed it with 2 (documented but not produced, and
+     the real column undocumented); an exposure ref to dim_dates failed
+     the parse.
+Delivery: the Windows download was not found, so the archive came over
+     as pasted base64; its checksum matched.
+Fixed: the exposures' owner is Libert Kanojerera, the legal name, as in
+     pyproject.toml; LibertyKanojerera is the GitHub handle.
+Not covered, by design: the sources' raw landing columns
+     (docs/sources.md) and the singular tests, whose SQL comments
+     describe them.
+Next: plan S38, Dagster scaffold: definitions.py, resources for DuckDB
+      and S3, dagster dev runs. Phase 3 begins.

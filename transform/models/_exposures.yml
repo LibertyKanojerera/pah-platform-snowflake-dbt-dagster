@@ -20,7 +20,7 @@ exposures:
       - ref('agg_specialty_route_share')
       - ref('mart_survival_cohort')
     owner:
-      name: Liberty Kanojerera
+      name: Libert Kanojerera
     meta:
       status: planned
       sessions: S47 to S49
@@ -41,7 +41,7 @@ exposures:
     depends_on:
       - ref('mart_survival_cohort')
     owner:
-      name: Liberty Kanojerera
+      name: Libert Kanojerera
     meta:
       status: planned
       sessions: S45 to S46
@@ -63,7 +63,7 @@ exposures:
       - ref('dim_date')
       - ref('agg_specialty_route_share')
     owner:
-      name: Liberty Kanojerera
+      name: Libert Kanojerera
     meta:
       status: planned
       sessions: S63
