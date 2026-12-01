@@ -132,3 +132,15 @@ between lookup and landing.
 reads a re-readable table, so the same reasoning holds. A genuine event stream
 would not satisfy the reproducibility condition and would need the table this
 decision declines to build.
+
+## Amended at plan S36
+
+The invariant above is not asserted by a test, because it cannot fail.
+ingest/sources/nppes.py computes the manifest's requested, found, missed
+and failed counts from the same list of rows it writes to the part, and a
+lookup that raised is never also found, so the counts agree by
+construction. What the invariant was meant to protect, that no lookup is
+lost between request and landing, is held elsewhere:
+assert_staging_reconciles_to_landing (S35) matches staged NPIs to landed
+ones, and the provider_key not_null and relationships tests on both facts
+and the cohort fail if a prescriber in use has no looked-up version.

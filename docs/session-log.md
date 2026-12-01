@@ -1282,3 +1282,51 @@ Schedule: on plan; the slip contingency (pruning) was not needed.
 Next: plan S36, advanced tests: the CMS suppression-rate band, the
       suppression_adjusted_benes decision (S34), and dbt_expectations for
       distribution drift.
+
+## S36 - 2026-12-01
+Did: plan S36, advanced tests. Three CMS domain tests (commit efe000e):
+     assert_cms_suppression_rate_within_band, every data year at least 80%
+     suppressed and, from 135 rows, below 100%;
+     assert_cms_brands_match_us_launch_years, no rows before a brand's US
+     launch and the two oral brands present in every year since; and a
+     reported beneficiary count at least 11 and never above the claims.
+     dbt_expectations 0.10.10 (Metaplane's; calogica's stops at 0.10.4)
+     with dbt_date 0.21.0, and six expression_between z-tests holding the
+     cohort's covariate shares within four standard errors of
+     generate.py's weights (commit 4fd20ad). 14 models, 188 data tests,
+     11 unit tests; the build is 213 nodes in about eleven seconds.
+Recon: suppression runs from 90.2% (2024) to 97.5% (2015, 2016) in every
+     year from 2014. The smallest reported count is exactly 11 in every
+     year from 2015, the CMS threshold showing in the data, and
+     beneficiaries never exceed claims. The cohort's shares sit within
+     1.11 standard errors of the weights.
+Correction: my band said no year is fully suppressed. 2013 is: its 25
+     rows predate the oral products, and a 95% rate suppresses every row
+     of a year that size about one time in four. The upper bound now
+     applies from 135 rows, where chance falls under 1 in 1,000
+     (0.95 ^ rows < 0.001). The recon STOP caught it before the test was
+     committed.
+Finding: generic treprostinil reaches Part D in 2021, two years after its
+     2019 launch; infusion is covered mostly under Part B.
+Finding: beneficiaries across the drug rows lie between 21,525 and
+     112,407, and a midpoint would make 82.9% of any total imputed.
+     ADR-026: no suppression_adjusted_benes; beneficiaries stay at row
+     grain, measured in claims instead.
+Mutations: suppression read with IS NULL failed the band with 12, every
+     year at 0%. Every release mapped a year early failed the launch test
+     with 3 (Orenitram Er 2013, Uptravi 2015, Tyvaso Dpi 2021); generic
+     treprostinil's first rows, 2021, stay after its launch. Inhaled
+     folded into parenteral failed both route tests, copay tiers 2 to 4
+     rotated failed all three tier tests, and 75+ folded into 65 to 74
+     failed the age test. All as predicted once recon was in.
+Declined: ADR-017's requested == found + missed + failed holds by
+     construction, since the manifest counts the rows it lands; amended.
+     ADR-015's row-count band became the launch years and the oral floor;
+     amended. A moving-stdev drift test on CMS: twelve annual points with a
+     step at each launch would either flap or test nothing.
+Process: pre-commit stashes unstaged changes, packages.yml and its lock
+     included, and the dbt templater then refuses to compile against the
+     installed packages. Commit a package change first, or alone.
+Next: plan S37, docs and gate G3: a description on every model and
+      column, exposures for Streamlit, Power BI and the survival notebook,
+      dbt docs generate.
