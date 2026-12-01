@@ -20,6 +20,9 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [generic_name, brand_name]
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('int_drugs__route_resolved')
     columns:
       - name: drug_key
         description: Surrogate key, a hash of the generic and brand strings.
@@ -49,6 +52,9 @@ models:
             upper_bound_column: effective_to
             partition_by: npi
             gaps: not_allowed
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('int_providers__history')
     columns:
       - name: provider_key
         description: Surrogate key for the version, a hash of npi and version_number.
