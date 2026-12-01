@@ -14,14 +14,27 @@ models:
           arguments:
             combination_of_columns: [generic_name, brand_name]
     columns:
+      - name: generic_name
+        description: '{{ doc("col_generic_name") }}'
+      - name: brand_name
+        description: '{{ doc("col_brand_name") }}'
       - name: molecule
+        description: '{{ doc("col_molecule") }}'
         data_tests: [not_null]
       - name: route
-        description: Route of administration, the second axis of research question one.
+        description: '{{ doc("col_route") }}'
         data_tests: [not_null]
       - name: product_type
-        description: drug, or accessory (left out where claims are counted, plan S34).
+        description: '{{ doc("col_product_type") }}'
         data_tests: [not_null]
+      - name: claim_rows
+        description: Prescriber-drug rows for the pair, across all data years.
+      - name: total_claims
+        description: Claims for the pair, across all data years.
+      - name: first_data_year
+        description: '{{ doc("col_first_data_year") }}'
+      - name: last_data_year
+        description: '{{ doc("col_last_data_year") }}'
 
   - name: int_claims__npi_validated
     description: >
@@ -34,8 +47,71 @@ models:
           arguments:
             compare_model: ref('stg_cms__part_d_claims')
     columns:
+      - name: prescriber_npi
+        description: '{{ doc("col_prescriber_npi") }}'
+      - name: brand_name
+        description: '{{ doc("col_brand_name") }}'
+      - name: generic_name
+        description: '{{ doc("col_generic_name") }}'
+      - name: data_year
+        description: '{{ doc("col_data_year") }}'
       - name: is_npi_valid
+        description: '{{ doc("col_is_npi_valid") }}'
         data_tests: [not_null]
+      - name: prescriber_last_org_name
+        description: '{{ doc("col_prescriber_last_org_name") }}'
+      - name: prescriber_first_name
+        description: '{{ doc("col_prescriber_first_name") }}'
+      - name: prescriber_city
+        description: '{{ doc("col_prescriber_city") }}'
+      - name: prescriber_state
+        description: '{{ doc("col_prescriber_state") }}'
+      - name: prescriber_state_fips
+        description: '{{ doc("col_prescriber_state_fips") }}'
+      - name: cms_prescriber_type
+        description: '{{ doc("col_cms_prescriber_type") }}'
+      - name: cms_prescriber_type_source
+        description: '{{ doc("col_cms_prescriber_type_source") }}'
+      - name: total_claims
+        description: '{{ doc("col_total_claims") }}'
+      - name: total_30day_fills
+        description: '{{ doc("col_total_30day_fills") }}'
+      - name: total_day_supply
+        description: '{{ doc("col_total_day_supply") }}'
+      - name: total_drug_cost
+        description: '{{ doc("col_total_drug_cost") }}'
+      - name: total_beneficiaries
+        description: '{{ doc("col_total_beneficiaries") }}'
+      - name: is_beneficiaries_suppressed
+        description: '{{ doc("col_is_beneficiaries_suppressed") }}'
+      - name: ge65_suppression_flag
+        description: '{{ doc("col_ge65_suppression_flag") }}'
+      - name: ge65_total_claims
+        description: '{{ doc("col_ge65_total_claims") }}'
+      - name: ge65_total_30day_fills
+        description: '{{ doc("col_ge65_total_30day_fills") }}'
+      - name: ge65_total_day_supply
+        description: '{{ doc("col_ge65_total_day_supply") }}'
+      - name: ge65_total_drug_cost
+        description: '{{ doc("col_ge65_total_drug_cost") }}'
+      - name: ge65_beneficiaries_suppression_flag
+        description: '{{ doc("col_ge65_beneficiaries_suppression_flag") }}'
+      - name: ge65_total_beneficiaries
+        description: '{{ doc("col_ge65_total_beneficiaries") }}'
+      - name: _cms_dataset_uuid
+        description: '{{ doc("col__cms_dataset_uuid") }}'
+      - name: _source
+        description: '{{ doc("col__source") }}'
+      - name: _batch_id
+        description: '{{ doc("col__batch_id") }}'
+      - name: _file_name
+        description: '{{ doc("col__file_name") }}'
+      - name: _ingested_at
+        description: '{{ doc("col__ingested_at") }}'
+      - name: _extracted_at
+        description: '{{ doc("col__extracted_at") }}'
+      - name: _source_row_hash
+        description: '{{ doc("col__source_row_hash") }}'
 
   - name: int_providers__history
     description: >
@@ -58,8 +134,27 @@ models:
             gaps: not_allowed
     columns:
       - name: npi
+        description: '{{ doc("col_npi") }}'
         data_tests: [not_null]
-      - name: valid_from
-        data_tests: [not_null]
+      - name: version_number
+        description: '{{ doc("col_version_number") }}'
       - name: nppes_found
+        description: '{{ doc("col_nppes_found") }}'
         data_tests: [not_null]
+      - name: taxonomy_code
+        description: '{{ doc("col_taxonomy_code") }}'
+      - name: location_state
+        description: '{{ doc("col_location_state") }}'
+      - name: location_postal_code
+        description: '{{ doc("col_location_postal_code") }}'
+      - name: valid_from
+        description: '{{ doc("col_valid_from") }}'
+        data_tests: [not_null]
+      - name: valid_to
+        description: '{{ doc("col_valid_to") }}'
+      - name: last_observed_at
+        description: The latest lookup that saw this version.
+      - name: observations
+        description: >
+          Successful lookups that saw this version. A cache re-landing of one
+          lookup counts once.

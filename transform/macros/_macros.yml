@@ -1,0 +1,40 @@
+version: 2
+
+macros:
+  - name: luhn_check
+    description: >
+      True when the argument is a 10-digit NPI with a valid CMS check digit
+      (Luhn over the prefix 80840 and the NPI's first nine digits); false for
+      anything else, including null. Never null and never an error, so it is
+      safe in where clauses. Portable to Snowflake as written.
+    arguments:
+      - name: npi
+        type: string
+        description: A column or expression holding the NPI as text.
+
+  - name: test_valid_npi
+    description: >
+      Generic test valid_npi: returns the rows whose NPI fails luhn_check.
+      Nulls are skipped (not_null's concern). Used with severity warn in
+      staging, because an invalid NPI is flagged, never dropped.
+    arguments:
+      - name: model
+        type: relation
+        description: The model under test.
+      - name: column_name
+        type: string
+        description: The NPI column.
+
+  - name: generate_schema_name
+    description: >
+      Schema routing. On the target named prod a model's custom schema is
+      used as written (staging, marts, seeds); on every other target all
+      models go to the target's own schema, so a dev build cannot overwrite
+      what consumers read.
+    arguments:
+      - name: custom_schema_name
+        type: optional[string]
+        description: The model's configured schema, if any.
+      - name: node
+        type: any
+        description: The node being built.

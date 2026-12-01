@@ -39,6 +39,26 @@ models:
           - accepted_values:
               arguments:
                 values: [A]
+      - name: credential
+        description: Credential as the provider entered it, for example MD. Free text.
+      - name: name_prefix
+        description: Name prefix as entered, for example Dr.
+      - name: first_name
+        description: First name of an individual (NPI-1).
+      - name: middle_name
+        description: Middle name of an individual (NPI-1).
+      - name: last_name
+        description: Last name of an individual (NPI-1).
+      - name: organization_name
+        description: Name of an organisation (NPI-2).
+      - name: sole_proprietor
+        description: NPPES's sole proprietor indicator for an individual, as stored (YES or NO).
+      - name: enumeration_date
+        description: When the NPI was issued.
+      - name: last_updated_date
+        description: When NPPES last updated the record.
+      - name: certification_date
+        description: When the provider last certified the record.
       - name: taxonomy_code
         description: >
           Primary NUCC taxonomy code, the specialty key into
@@ -47,3 +67,43 @@ models:
           - not_null:
               config:
                 where: nppes_found
+      - name: taxonomy_desc
+        description: >
+          NUCC description of taxonomy_code as NPPES returned it. generate.py
+          read it to set the cohort's pulmonary covariate
+          (assert_pulmonary_disease_flag_matches_generator_rule).
+      - name: taxonomy_license
+        description: Licence number filed with the primary taxonomy.
+      - name: taxonomy_state
+        description: State that issued that licence.
+      - name: taxonomy_count
+        description: How many taxonomies the record lists. Null for a miss.
+      - name: is_taxonomy_ambiguous
+        description: >
+          True when the record has no single primary taxonomy, so the code
+          was chosen by sorting, deterministically (ingest/sources/nppes.py).
+          Null for a miss.
+      - name: location_address_1
+        description: First line of the practice location address.
+      - name: location_city
+        description: City of the practice location.
+      - name: location_state
+        description: '{{ doc("col_location_state") }}'
+      - name: location_postal_code
+        description: '{{ doc("col_location_postal_code") }}'
+      - name: location_postal_code_full
+        description: The location's ZIP or ZIP+4 as NPPES stores it, without a hyphen.
+      - name: is_location_missing
+        description: True when the record has no practice location address. Null for a miss.
+      - name: _source
+        description: '{{ doc("col__source") }}'
+      - name: _batch_id
+        description: '{{ doc("col__batch_id") }}'
+      - name: _file_name
+        description: '{{ doc("col__file_name") }}'
+      - name: _ingested_at
+        description: '{{ doc("col__ingested_at") }}'
+      - name: _extracted_at
+        description: '{{ doc("col__extracted_at") }}'
+      - name: _source_row_hash
+        description: '{{ doc("col__source_row_hash") }}'

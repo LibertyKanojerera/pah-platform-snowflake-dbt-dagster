@@ -9,6 +9,7 @@ models:
       CMS and NPPES. Outcomes come from stg_app__patient_events.
     columns:
       - name: patient_id
+        description: '{{ doc("col_patient_id") }}'
         data_tests: [not_null, unique]
       - name: prescriber_npi
         description: A CMS prescriber; the generator draws only from the landed CMS set.
@@ -22,16 +23,17 @@ models:
               config:
                 severity: warn
       - name: index_date
-        description: Therapy start; survival time is measured from here.
+        description: '{{ doc("col_index_date") }}'
         data_tests: [not_null]
       - name: initial_route
-        description: Route of the first therapy, a covariate in research question two.
+        description: '{{ doc("col_initial_route") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [oral, inhaled, parenteral]
       - name: copay_tier
+        description: '{{ doc("col_copay_tier") }}'
         data_tests:
           - not_null
           - accepted_values:
@@ -39,17 +41,43 @@ models:
                 values: [1, 2, 3, 4]
                 quote: false
       - name: age_band
+        description: '{{ doc("col_age_band") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ["18-64", "65-74", "75+"]
       - name: sex
+        description: '{{ doc("col_sex") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [F, M]
+      - name: prescriber_state
+        description: >
+          The prescriber's state when the cohort was generated: the NPPES
+          practice location, else the state CMS records.
+      - name: created_at
+        description: >
+          When the application database inserted the row. Set by the column
+          default at load, so it is load time, not a clinical date (ADR-018).
+      - name: updated_at
+        description: >
+          When the application database last updated the row. Staging keeps
+          the latest version by it (ADR-021).
+      - name: _source
+        description: '{{ doc("col__source") }}'
+      - name: _batch_id
+        description: '{{ doc("col__batch_id") }}'
+      - name: _file_name
+        description: '{{ doc("col__file_name") }}'
+      - name: _ingested_at
+        description: '{{ doc("col__ingested_at") }}'
+      - name: _extracted_at
+        description: '{{ doc("col__extracted_at") }}'
+      - name: _source_row_hash
+        description: '{{ doc("col__source_row_hash") }}'
 
   - name: stg_app__patient_events
     description: >
@@ -63,8 +91,10 @@ models:
             expression: "(event_type = 'fill') = (days_supply is not null)"
     columns:
       - name: event_id
+        description: '{{ doc("col_event_id") }}'
         data_tests: [not_null, unique]
       - name: patient_id
+        description: '{{ doc("col_patient_id") }}'
         data_tests:
           - not_null
           - relationships:
@@ -72,17 +102,35 @@ models:
                 to: ref('stg_app__patients')
                 field: patient_id
       - name: event_type
+        description: '{{ doc("col_event_type") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [fill, discontinuation]
       - name: event_timestamp
-        description: Midnight UTC on the event date. Derive dates in UTC.
+        description: '{{ doc("col_event_timestamp") }}'
         data_tests: [not_null]
       - name: route
+        description: '{{ doc("col_event_route") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [oral, inhaled, parenteral]
+      - name: days_supply
+        description: '{{ doc("col_days_supply") }}'
+      - name: created_at
+        description: '{{ doc("col_event_created_at") }}'
+      - name: _source
+        description: '{{ doc("col__source") }}'
+      - name: _batch_id
+        description: '{{ doc("col__batch_id") }}'
+      - name: _file_name
+        description: '{{ doc("col__file_name") }}'
+      - name: _ingested_at
+        description: '{{ doc("col__ingested_at") }}'
+      - name: _extracted_at
+        description: '{{ doc("col__extracted_at") }}'
+      - name: _source_row_hash
+        description: '{{ doc("col__source_row_hash") }}'

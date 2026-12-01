@@ -10,6 +10,16 @@ models:
       - name: date_day
         description: The calendar day, and the key.
         data_tests: [not_null, unique]
+      - name: calendar_year
+        description: Year of date_day.
+      - name: calendar_quarter
+        description: Quarter of date_day, 1 to 4.
+      - name: calendar_month
+        description: Month of date_day, 1 to 12.
+      - name: month_name
+        description: Month of date_day in English, January to December.
+      - name: day_of_month
+        description: Day of the month, 1 to 31.
 
   - name: dim_drug
     description: >
@@ -27,13 +37,23 @@ models:
       - name: drug_key
         description: Surrogate key, a hash of the generic and brand strings.
         data_tests: [not_null, unique]
+      - name: generic_name
+        description: '{{ doc("col_generic_name") }}'
+      - name: brand_name
+        description: '{{ doc("col_brand_name") }}'
       - name: molecule
+        description: '{{ doc("col_molecule") }}'
         data_tests: [not_null]
       - name: route
+        description: '{{ doc("col_route") }}'
         data_tests: [not_null]
       - name: product_type
-        description: drug, or accessory (left out where claims are counted, plan S34).
+        description: '{{ doc("col_product_type") }}'
         data_tests: [not_null]
+      - name: first_data_year
+        description: '{{ doc("col_first_data_year") }}'
+      - name: last_data_year
+        description: '{{ doc("col_last_data_year") }}'
 
   - name: dim_provider
     description: >
@@ -60,9 +80,20 @@ models:
         description: Surrogate key for the version, a hash of npi and version_number.
         data_tests: [not_null, unique]
       - name: npi
+        description: '{{ doc("col_npi") }}'
         data_tests: [not_null]
+      - name: version_number
+        description: '{{ doc("col_version_number") }}'
       - name: nppes_found
+        description: '{{ doc("col_nppes_found") }}'
         data_tests: [not_null]
+      - name: taxonomy_code
+        description: '{{ doc("col_taxonomy_code") }}'
+      - name: taxonomy_desc
+        description: >
+          The taxonomy's description from specialty_category_map, which
+          assert_every_found_provider_taxonomy_is_mapped keeps complete.
+          Null when NPPES did not find the NPI.
       - name: specialty_category
         description: Research question one's grouping for this version; unknown when NPPES did not find the NPI.
         data_tests:
@@ -73,11 +104,28 @@ models:
       - name: is_pulmonary_disease
         description: Research question two's covariate for this version, primary taxonomy 207RP1001X.
         data_tests: [not_null]
+      - name: location_state
+        description: '{{ doc("col_location_state") }}'
+      - name: location_postal_code
+        description: '{{ doc("col_location_postal_code") }}'
+      - name: valid_from
+        description: '{{ doc("col_valid_from") }}'
+      - name: valid_to
+        description: '{{ doc("col_valid_to") }}'
       - name: is_current
+        description: True for the provider's latest version, the one with no valid_to.
         data_tests: [not_null]
       - name: effective_from
+        description: >
+          What facts join on: valid_from, except that the first version
+          reaches back to 1900-01-01, so a fact dated before the history
+          still finds a version (and is flagged backfilled).
         data_tests: [not_null]
       - name: effective_to
+        description: >
+          What facts join on: valid_to, except that the current version
+          runs to 9999-12-31. Ranges are half-open, so every instant falls
+          in exactly one version.
         data_tests: [not_null]
 
   - name: fct_claims
@@ -107,12 +155,15 @@ models:
                 to: ref('dim_provider')
                 field: provider_key
       - name: drug_key
+        description: The dim_drug row for the claim's (generic, brand) pair.
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_drug')
                 field: drug_key
+      - name: data_year
+        description: '{{ doc("col_data_year") }}'
       - name: data_year_end
         description: The last day of the data year, the date the provider is joined as at.
         data_tests:
@@ -121,14 +172,63 @@ models:
               arguments:
                 to: ref('dim_date')
                 field: date_day
+      - name: prescriber_npi
+        description: '{{ doc("col_prescriber_npi") }}'
+      - name: generic_name
+        description: '{{ doc("col_generic_name") }}'
+      - name: brand_name
+        description: '{{ doc("col_brand_name") }}'
       - name: is_npi_valid
+        description: '{{ doc("col_is_npi_valid") }}'
         data_tests: [not_null]
       - name: is_provider_backfilled
         description: True when the joined provider version was first observed after data_year_end (ADR-023).
         data_tests: [not_null]
+      - name: cms_prescriber_type
+        description: '{{ doc("col_cms_prescriber_type") }}'
+      - name: prescriber_state
+        description: '{{ doc("col_prescriber_state") }}'
+      - name: total_claims
+        description: '{{ doc("col_total_claims") }}'
+      - name: total_30day_fills
+        description: '{{ doc("col_total_30day_fills") }}'
+      - name: total_day_supply
+        description: '{{ doc("col_total_day_supply") }}'
+      - name: total_drug_cost
+        description: '{{ doc("col_total_drug_cost") }}'
+      - name: total_beneficiaries
+        description: '{{ doc("col_total_beneficiaries") }}'
+      - name: is_beneficiaries_suppressed
+        description: '{{ doc("col_is_beneficiaries_suppressed") }}'
+      - name: ge65_suppression_flag
+        description: '{{ doc("col_ge65_suppression_flag") }}'
+      - name: ge65_total_claims
+        description: '{{ doc("col_ge65_total_claims") }}'
+      - name: ge65_total_30day_fills
+        description: '{{ doc("col_ge65_total_30day_fills") }}'
+      - name: ge65_total_day_supply
+        description: '{{ doc("col_ge65_total_day_supply") }}'
+      - name: ge65_total_drug_cost
+        description: '{{ doc("col_ge65_total_drug_cost") }}'
+      - name: ge65_beneficiaries_suppression_flag
+        description: '{{ doc("col_ge65_beneficiaries_suppression_flag") }}'
+      - name: ge65_total_beneficiaries
+        description: '{{ doc("col_ge65_total_beneficiaries") }}'
+      - name: _cms_dataset_uuid
+        description: '{{ doc("col__cms_dataset_uuid") }}'
+      - name: _source
+        description: '{{ doc("col__source") }}'
       - name: _batch_id
         description: The landed CMS batch the row came from; the incremental load compares it with staging.
         data_tests: [not_null]
+      - name: _file_name
+        description: '{{ doc("col__file_name") }}'
+      - name: _ingested_at
+        description: '{{ doc("col__ingested_at") }}'
+      - name: _extracted_at
+        description: '{{ doc("col__extracted_at") }}'
+      - name: _source_row_hash
+        description: '{{ doc("col__source_row_hash") }}'
       - name: _loaded_at
         description: When the row's release year last loaded (dbt's run_started_at).
         data_tests: [not_null]
@@ -144,8 +244,10 @@ models:
       fact to staging event for event.
     columns:
       - name: event_id
+        description: '{{ doc("col_event_id") }}'
         data_tests: [not_null, unique]
       - name: patient_id
+        description: '{{ doc("col_patient_id") }}'
         data_tests:
           - not_null
           - relationships:
@@ -169,10 +271,31 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: event_type
+        description: '{{ doc("col_event_type") }}'
         data_tests: [not_null]
+      - name: event_timestamp
+        description: '{{ doc("col_event_timestamp") }}'
+      - name: route
+        description: '{{ doc("col_event_route") }}'
+      - name: days_supply
+        description: '{{ doc("col_days_supply") }}'
       - name: is_provider_backfilled
         description: True when the joined provider version was first observed after the event (ADR-023).
         data_tests: [not_null]
+      - name: created_at
+        description: '{{ doc("col_event_created_at") }}'
+      - name: _source
+        description: '{{ doc("col__source") }}'
+      - name: _batch_id
+        description: '{{ doc("col__batch_id") }}'
+      - name: _file_name
+        description: '{{ doc("col__file_name") }}'
+      - name: _ingested_at
+        description: '{{ doc("col__ingested_at") }}'
+      - name: _extracted_at
+        description: '{{ doc("col__extracted_at") }}'
+      - name: _source_row_hash
+        description: '{{ doc("col__source_row_hash") }}'
       - name: _loaded_at
         description: When the event loaded (dbt's run_started_at).
         data_tests: [not_null]
@@ -191,16 +314,22 @@ models:
             combination_of_columns: [specialty_category, route, data_year]
     columns:
       - name: specialty_category
+        description: >
+          The specialty of the provider version each claim joined, as at the
+          end of its data year.
         data_tests: [not_null]
       - name: route
+        description: '{{ doc("col_route") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [oral, inhaled, parenteral]
       - name: data_year
+        description: '{{ doc("col_data_year") }}'
         data_tests: [not_null]
       - name: claims
+        description: Drug claims in the cell. Additive.
         data_tests: [not_null]
       - name: route_share_of_specialty
         description: The cell's claims over the specialty's claims in the year. Not additive.
@@ -208,8 +337,21 @@ models:
       - name: specialty_share_of_route
         description: The cell's claims over the route's claims in the year. Not additive.
         data_tests: [not_null]
+      - name: claim_rows
+        description: Prescriber-drug rows in the cell. Additive.
       - name: prescribers
         description: Distinct NPIs in the cell. A prescriber on two routes counts in both, so not additive.
+      - name: drug_cost
+        description: Drug cost in the cell, in US dollars. Additive.
+      - name: beneficiaries_suppressed_rows
+        description: >
+          Rows in the cell whose beneficiary count CMS suppressed. Additive.
+          Beneficiary counts themselves are not aggregated (ADR-026).
+      - name: backfilled_claim_rows
+        description: >
+          Rows whose provider version was backfilled; equal to claim_rows
+          today, since every claim year predates the NPPES history (ADR-023).
+          Additive.
 
   - name: mart_survival_cohort
     description: >
@@ -283,6 +425,7 @@ models:
             max_value: 4
     columns:
       - name: patient_id
+        description: '{{ doc("col_patient_id") }}'
         data_tests: [not_null, unique]
       - name: provider_key
         description: The version of the patient's prescriber in effect on index_date.
@@ -292,15 +435,43 @@ models:
               arguments:
                 to: ref('dim_provider')
                 field: provider_key
+      - name: initial_route
+        description: '{{ doc("col_initial_route") }}'
+      - name: copay_tier
+        description: '{{ doc("col_copay_tier") }}'
+      - name: age_band
+        description: '{{ doc("col_age_band") }}'
+      - name: sex
+        description: '{{ doc("col_sex") }}'
       - name: specialty_category
+        description: The prescriber's specialty category on index_date.
         data_tests: [not_null]
       - name: is_pulmonary_disease
         description: Research question two's prescriber covariate, the one S46's coefficient recovery tests.
         data_tests: [not_null]
+      - name: is_provider_backfilled
+        description: >
+          True when the prescriber's version was first observed after
+          index_date; true for every patient today (ADR-023).
+      - name: index_date
+        description: '{{ doc("col_index_date") }}'
+      - name: fill_count
+        description: Fills recorded for the patient; 0 when there are none.
+      - name: last_fill_date
+        description: Date of the patient's last fill; null when there are none.
+      - name: discontinuation_date
+        description: Date of the discontinuation event; null when the patient is censored.
       - name: is_discontinued
         description: The event indicator; false means censored at the study end.
         data_tests: [not_null]
+      - name: follow_up_end_date
+        description: >
+          discontinuation_date, or the study end (var survival_study_end,
+          2023-12-31) for a censored patient.
       - name: duration_days
+        description: >
+          Days from index_date to follow_up_end_date: the survival time. 0
+          for a patient who stopped on the index date.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:

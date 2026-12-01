@@ -39,41 +39,46 @@ models:
               config:
                 severity: warn
       - name: brand_name
-        description: CMS Brnd_Name exactly as stored; joins drug_vocabulary.brnd_name.
+        description: '{{ doc("col_brand_name") }}'
         data_tests: [not_null]
       - name: generic_name
-        description: CMS Gnrc_Name exactly as stored; joins drug_vocabulary.gnrc_name.
+        description: '{{ doc("col_generic_name") }}'
         data_tests: [not_null]
       - name: data_year
-        description: >
-          Calendar year the claims cover, from the release's temporal end
-          date (_cms_release_year in landing).
+        description: '{{ doc("col_data_year") }}'
         data_tests: [not_null]
+      - name: prescriber_last_org_name
+        description: '{{ doc("col_prescriber_last_org_name") }}'
+      - name: prescriber_first_name
+        description: '{{ doc("col_prescriber_first_name") }}'
+      - name: prescriber_city
+        description: '{{ doc("col_prescriber_city") }}'
+      - name: prescriber_state
+        description: '{{ doc("col_prescriber_state") }}'
+      - name: prescriber_state_fips
+        description: '{{ doc("col_prescriber_state_fips") }}'
       - name: cms_prescriber_type
-        description: >
-          CMS's specialty label. Not the specialty of record: that is the
-          NPPES taxonomy, which triples primary care's share relative to this
-          field (docs/sources.md, Specialty).
+        description: '{{ doc("col_cms_prescriber_type") }}'
+      - name: cms_prescriber_type_source
+        description: '{{ doc("col_cms_prescriber_type_source") }}'
       - name: total_claims
-        description: >
-          Claims including refills. CMS excludes provider-drug rows built
-          from fewer than 11 claims, so 11 is a floor.
+        description: '{{ doc("col_total_claims") }}'
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 11
       - name: total_30day_fills
+        description: '{{ doc("col_total_30day_fills") }}'
         data_tests: [not_null]
       - name: total_day_supply
+        description: '{{ doc("col_total_day_supply") }}'
         data_tests: [not_null]
       - name: total_drug_cost
+        description: '{{ doc("col_total_drug_cost") }}'
         data_tests: [not_null]
       - name: total_beneficiaries
-        description: >
-          Null when CMS suppresses the count (1 to 10 beneficiaries). A
-          reported count is therefore at least 11, and never more than the
-          row's claims, since every beneficiary has at least one claim.
+        description: '{{ doc("col_total_beneficiaries") }}'
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
@@ -82,16 +87,41 @@ models:
               arguments:
                 expression: "<= total_claims"
       - name: is_beneficiaries_suppressed
-        description: True when Tot_Benes was blank, meaning CMS suppressed it.
+        description: '{{ doc("col_is_beneficiaries_suppressed") }}'
         data_tests: [not_null]
       - name: ge65_suppression_flag
-        description: "* means fewer than 11; # means suppressed to prevent derivation. Null when not suppressed."
+        description: '{{ doc("col_ge65_suppression_flag") }}'
         data_tests:
           - accepted_values:
               arguments:
                 values: ["*", "#"]
+      - name: ge65_total_claims
+        description: '{{ doc("col_ge65_total_claims") }}'
+      - name: ge65_total_30day_fills
+        description: '{{ doc("col_ge65_total_30day_fills") }}'
+      - name: ge65_total_day_supply
+        description: '{{ doc("col_ge65_total_day_supply") }}'
+      - name: ge65_total_drug_cost
+        description: '{{ doc("col_ge65_total_drug_cost") }}'
       - name: ge65_beneficiaries_suppression_flag
+        description: '{{ doc("col_ge65_beneficiaries_suppression_flag") }}'
         data_tests:
           - accepted_values:
               arguments:
                 values: ["*", "#"]
+      - name: ge65_total_beneficiaries
+        description: '{{ doc("col_ge65_total_beneficiaries") }}'
+      - name: _cms_dataset_uuid
+        description: '{{ doc("col__cms_dataset_uuid") }}'
+      - name: _source
+        description: '{{ doc("col__source") }}'
+      - name: _batch_id
+        description: '{{ doc("col__batch_id") }}'
+      - name: _file_name
+        description: '{{ doc("col__file_name") }}'
+      - name: _ingested_at
+        description: '{{ doc("col__ingested_at") }}'
+      - name: _extracted_at
+        description: '{{ doc("col__extracted_at") }}'
+      - name: _source_row_hash
+        description: '{{ doc("col__source_row_hash") }}'
