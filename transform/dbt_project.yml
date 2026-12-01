@@ -31,3 +31,8 @@ models:
 seeds:
   pah_platform:
     +schema: seeds
+
+vars:
+  # Administrative censoring date for the survival cohort: generate.py's
+  # STUDY_END. A patient with no discontinuation is followed to this date.
+  survival_study_end: "2023-12-31"

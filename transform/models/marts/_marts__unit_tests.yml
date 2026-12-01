@@ -264,3 +264,70 @@ unit_tests:
       rows:
         - {event_id: 4}
         - {event_id: 5}
+
+  - name: mart_survival_cohort_outcome_and_prescriber_as_at_index
+    description: >
+      Patient 1 starts on 2019-01-15 under prescriber version p1 (pulmonary
+      disease, first observed 2019-03-01, so backfilled) and discontinues on
+      2019-03-01: 45 days. Patient 2 starts on 2021-02-01, after the same
+      prescriber moved to p2 (critical care, still pulmonology), and never
+      discontinues: censored at the study end, 2023-12-31, after 1,063
+      days. Patient 3 discontinues on its index date: 0 days.
+    model: mart_survival_cohort
+    given:
+      - input: ref('stg_app__patients')
+        format: sql
+        rows: |
+          select
+              v.patient_id,
+              v.prescriber_npi,
+              cast(v.index_date as date) as index_date,
+              'oral' as initial_route,
+              1 as copay_tier,
+              '18-64' as age_band,
+              'F' as sex
+          from (
+              values
+                  (1, '1000000001', '2019-01-15'),
+                  (2, '1000000001', '2021-02-01'),
+                  (3, '1000000003', '2022-05-05')
+          ) as v (patient_id, prescriber_npi, index_date)
+      - input: ref('fct_patient_events')
+        format: sql
+        rows: |
+          select
+              v.patient_id,
+              v.event_type,
+              cast(v.event_date as date) as event_date
+          from (
+              values
+                  (1, 'fill', '2019-01-15'),
+                  (1, 'fill', '2019-02-14'),
+                  (1, 'discontinuation', '2019-03-01'),
+                  (2, 'fill', '2021-02-01'),
+                  (2, 'fill', '2021-03-03'),
+                  (3, 'fill', '2022-05-05'),
+                  (3, 'discontinuation', '2022-05-05')
+          ) as v (patient_id, event_type, event_date)
+      - input: ref('dim_provider')
+        format: sql
+        rows: |
+          select
+              v.provider_key,
+              v.npi,
+              v.specialty_category,
+              v.is_pulmonary_disease,
+              cast(v.valid_from as timestamp with time zone) as valid_from,
+              cast(v.effective_from as timestamp with time zone) as effective_from,
+              cast(v.effective_to as timestamp with time zone) as effective_to
+          from (
+              values
+                  ('p1', '1000000001', 'pulmonology', true, '2019-03-01 00:00:00+00', '1900-01-01 00:00:00+00', '2020-06-01 00:00:00+00'),
+                  ('p2', '1000000001', 'pulmonology', false, '2020-06-01 00:00:00+00', '2020-06-01 00:00:00+00', '9999-12-31 00:00:00+00'),
+                  ('p3', '1000000003', 'cardiology', false, '2026-11-08 00:00:00+00', '1900-01-01 00:00:00+00', '9999-12-31 00:00:00+00')
+          ) as v (provider_key, npi, specialty_category, is_pulmonary_disease, valid_from, effective_from, effective_to)
+    expect:
+      rows:
+        - {patient_id: 1, provider_key: p1, is_pulmonary_disease: true, is_provider_backfilled: true, is_discontinued: true, fill_count: 2, duration_days: 45}
+        - {patient_id: 2, provider_key: p2, is_pulmonary_disease: false, is_provider_backfilled: false, is_discontinued: false, fill_count: 2, duration_days: 1063}
+        - {patient_id: 3, provider_key: p3, is_pulmonary_disease: false, is_provider_backfilled: true, is_discontinued: true, fill_count: 1, duration_days: 0}
