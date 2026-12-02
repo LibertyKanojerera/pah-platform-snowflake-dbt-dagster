@@ -29,6 +29,7 @@ transform/logs/
 # Dagster
 .dagster_home/
 tmp*/
+.tmp_dagster_home_*/
 
 # Terraform
 .terraform/

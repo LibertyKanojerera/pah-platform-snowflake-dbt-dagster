@@ -36,5 +36,5 @@ repos:
         name: mypy
         entry: uv run mypy
         language: system
-        files: ^(ingest|infra)/.*\.py$
+        files: ^(ingest|infra|orchestrate)/.*\.py$
         pass_filenames: true
