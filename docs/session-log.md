@@ -1363,3 +1363,57 @@ Not covered, by design: the sources' raw landing columns
      describe them.
 Next: plan S38, Dagster scaffold: definitions.py, resources for DuckDB
       and S3, dagster dev runs. Phase 3 begins.
+
+## S38 - 2026-12-02
+Did: plan S38, Dagster scaffold. dagster 1.13.31, dagster-webserver
+     1.13.31 and dagster-dbt 0.29.31 resolved against the existing lock:
+     53 packages added, none of the existing 124 moved (commit 9f56b79).
+     orchestrate/definitions.py loads from [tool.dagster] as code location
+     pah, with three resources and no assets: AwsSessionResource,
+     environment keys first and the SSO profile otherwise, a session per
+     call; WarehouseResource, data/warehouse.duckdb read-only by default
+     with icu, httpfs, aws, UTC and an S3 secret; LandingBucketResource,
+     committed batches by manifest. mypy now covers orchestrate/. Seven
+     unit tests and two integration tests (commit 00ac893). ADR-027.
+Checked: pytest 75 passed, 32 deselected. dagster definitions validate
+     passed. dagster dev served on 3000, the UI and GraphQL listed aws,
+     landing and warehouse, versions 1.13.31. Live through the resources:
+     12 committed CMS batches, 1 NPPES batch, 10,871 rows read from
+     stg_cms__part_d_claims over S3.
+Probe: a read-only connection held through the resource made dbt debug
+     fail with "Could not set lock on file"; after release it passed. A
+     reader and dbt cannot overlap; S40 must serialise them.
+Finding: dagster-duckdb's DuckDBResource opens read-write on every
+     connection and retries the lock, and has no S3 secret; botocore
+     drops environment keys when given an explicit profile. Both reasons
+     for ADR-027.
+Finding: the shell exported AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
+     AWS_SESSION_TOKEN and AWS_CREDENTIAL_EXPIRATION, already expired.
+     With the expiration set, botocore refuses the keys ("refreshed
+     credentials are still expired"), which failed four unit tests whose
+     fixture had not cleared it; it does now. Environment first would
+     also have picked those keys over the SSO profile, for Dagster and
+     for dbt. Block 0's aws sts call cannot see it, since --profile
+     overrides the environment. Unset; Block 0 now warns on static keys.
+Mutations: credential order flipped failed 5 (both credential tests and
+     the three warehouse tests, whose profile does not exist in the
+     isolated config; I predicted 2, having run only the non-warehouse
+     tests in the sandbox). Read-write default failed the read-only test,
+     a manifest-free batch regex failed the batch test (aaa listed twice,
+     bbb uncommitted), New York time failed the UTC test, a wrong secret
+     key failed the live staging read, and landing_test as the root
+     failed the live batch count.
+Plan errors: Block 1 had no git add, so its first commit had nothing
+     staged; Block 0 exported DAGSTER_HOME without creating it; the test
+     fixture above. The push after Block 1 met a README commit made
+     overnight (6a5962c) and was rebased onto it.
+Notes: uv.lock's format revision went from 3 to 5 with the local uv,
+     which is the extra deleted line in the lock diff. dagster dev prints
+     a SupersessionWarning for dg dev; dg changes the project layout and
+     belongs to ADR-008 (S65). build_resources raises a DeprecationWarning
+     from inside Dagster (InitResourceContext.dagster_run); harmless.
+     Venv black (26.x) and the hook's black (24.4.2) disagree; let the
+     hook format until Black target-version is settled.
+Next: plan S39, extractor assets: one @asset per source wrapping the
+      existing CLI logic, using the landing resource; check the source of
+      the exported AWS keys first.

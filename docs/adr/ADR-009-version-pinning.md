@@ -93,3 +93,14 @@ through, without a separately installed driver; and sqlfluff's dbt templater
 is not compatible with it. require-dbt-version in dbt_project.yml enforces
 the v1 line. Revisit after G4. Moving from v1 to v2 is itself a migration,
 and a candidate section for the write-up.
+
+## Amended at plan S38
+
+Dagster resolved the same way, with uv against the existing lock:
+dagster 1.13.31, dagster-webserver 1.13.31 and dagster-dbt 0.29.31. That
+added 53 packages and moved none of the existing 124. Dagster core is
+versioned 1.x and its integrations 0.x, but they release together
+(1.13.31 with 0.29.31), so they are upgraded together or not at all.
+dagster-duckdb and dagster-aws were not added (ADR-027). The lock's
+format revision went from 3 to 5 with the uv on the build machine, which
+changes the file's header, not any resolved version.
