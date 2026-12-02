@@ -10,6 +10,9 @@ requires-python = ">=3.12"
 dependencies = [
     "boto3>=1.43.101",
     "charset-normalizer<3.0.0",
+    "dagster>=1.13.31",
+    "dagster-dbt>=0.29.31",
+    "dagster-webserver>=1.13.31",
     "dbt-core>=1.12.5",
     "dbt-duckdb>=1.11.0",
     "dbt-snowflake>=1.12.1",
