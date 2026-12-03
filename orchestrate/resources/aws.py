@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING
 import boto3
 from dagster import ConfigurableResource
 
+from ingest.core.landing import LandingWriter
+
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
 
@@ -48,6 +50,12 @@ class LandingBucketResource(ConfigurableResource):
 
     def client(self) -> S3Client:
         return self.aws.session().client("s3")
+
+    def writer(self) -> LandingWriter:
+        """The ingest package's writer, on this resource's bucket and
+        credentials. The NPI read in ingest/core/duck.py still resolves its
+        own, profile first."""
+        return LandingWriter(bucket=self.bucket, s3_client=self.client())
 
     def uri(self, source: str) -> str:
         """The s3:// prefix holding every landed batch of one source."""
