@@ -1417,3 +1417,48 @@ Notes: uv.lock's format revision went from 3 to 5 with the local uv,
 Next: plan S39, extractor assets: one @asset per source wrapping the
       existing CLI logic, using the landing resource; check the source of
       the exported AWS keys first.
+
+## S39 - 2026-12-03
+Did: plan S39, extractor assets. Four assets keyed ["landing", <table>],
+     the keys dagster-dbt gives the dbt source tables: landing/cms_part_d,
+     landing/nppes (downstream of CMS), landing/app_postgres_patients and
+     landing/app_postgres_patient_events. They call the ingest source
+     functions as the CLI does; nothing in ingest/ changed.
+     IngestStateResource stamps the run log with the Dagster run id and
+     triggered_by dagster; LandingBucketResource.writer() gives the ingest
+     writer its S3 client. Steps run in process. Six unit tests (commit
+     2cfcba1). ADR-028.
+Checked: pytest 81 passed, 32 deselected; dagster asset list showed the
+     four keys; definitions validate passed.
+Live: one run materialised all four, NPPES after CMS, RUN_SUCCESS.
+     ingestion_log went from 15 to 19 rows, all four from one run id with
+     triggered_by dagster: CMS, patients and events no_new_rows, NPPES
+     success with 2,239 rows. Checkpoints unchanged (cms_part_d 2024). The
+     lineage view shows NPPES downstream of CMS, kinds on every asset.
+Finding: the first repeat NPPES batch. dbt build passed 213 over two
+     batches, and int_providers__history kept 2,239 versions with 2,239
+     observations: every lookup came from the cache with its original
+     fetch time and counted once, as ADR-023 says. The first evidence of
+     that rule outside its unit test.
+Mutations: the CMS key renamed failed the dbt-source key test; the NPPES
+     dependency removed failed the dependency test; the run log stamped
+     cli failed the CMS and NPPES log tests; status always "landed" failed
+     the Postgres test; the CMS call skipped failed the CMS test and the
+     failure test. All as predicted.
+Changed: two S38 tests. The definitions carry four resources, and the
+     live NPPES batch count is a floor, since NPPES lands a batch per run.
+Finding: the stale AWS keys at S38 did not come from .bashrc. Its
+     withaws() runs the export inside a subshell, which cannot leave
+     variables in the calling shell, so they came from an export typed
+     into that long-lived shell. withaws() was commented out on a wrong
+     reading of mine; restoring it is safe. A new shell showed no keys.
+Plan errors: the first base64 block in Block 1 was typed, not copied
+     from the tool output, and could not decode. Resent verbatim, the
+     checksum matched. Base64 is only ever copied, never written.
+Notes: Dagster checks the context annotation at definition time, so
+     extract.py cannot use from __future__ import annotations.
+     context.run_id is deprecated in 1.13 for context.run.run_id. The
+     dagster asset commands need -m; only dagster dev reads [tool.dagster].
+Next: plan S40, dbt integration: @dbt_assets with DbtCliResource, the
+      staging models attaching to the landing assets by key; serialise
+      dbt against the warehouse readers.
