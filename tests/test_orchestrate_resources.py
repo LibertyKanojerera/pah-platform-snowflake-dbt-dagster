@@ -55,7 +55,13 @@ def test_definitions_load(monkeypatch: pytest.MonkeyPatch) -> None:
     from orchestrate.definitions import defs
 
     Definitions.validate_loadable(defs)
-    assert set(defs.resources or {}) == {"aws", "ingest_state", "landing", "warehouse"}
+    assert set(defs.resources or {}) == {
+        "aws",
+        "dbt",
+        "ingest_state",
+        "landing",
+        "warehouse",
+    }
 
 
 def test_environment_keys_win_over_the_profile(env_keys: None) -> None:

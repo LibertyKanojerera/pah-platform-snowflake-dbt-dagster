@@ -26,8 +26,9 @@ transform/target/
 transform/dbt_packages/
 transform/logs/
 
-# Dagster
-.dagster_home/
+# Dagster: run history stays local; the instance config is versioned
+.dagster_home/*
+!.dagster_home/dagster.yaml
 tmp*/
 .tmp_dagster_home_*/
 

@@ -1,0 +1,10 @@
+# Instance configuration for `dagster dev`, versioned with the code (ADR-029).
+# Everything else under .dagster_home/ is run history and stays untracked.
+
+# One run at a time. Both DuckDB files take one writer, and the steps of a
+# run already go one by one (in-process executor); this keeps a second run,
+# from a schedule, a sensor or the UI, queued until the first has finished.
+# Runs started with `dagster asset materialize` bypass the queue.
+concurrency:
+  runs:
+    max_concurrent_runs: 1
