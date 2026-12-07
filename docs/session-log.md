@@ -1462,3 +1462,50 @@ Notes: Dagster checks the context annotation at definition time, so
 Next: plan S40, dbt integration: @dbt_assets with DbtCliResource, the
       staging models attaching to the landing assets by key; serialise
       dbt against the warehouse readers.
+
+## S40 - 2026-12-07
+Did: plan S40, dbt as Dagster assets. @dbt_assets over the manifest
+     through DbtProject, which re-parses under dagster dev and never runs
+     dbt deps. Staging sources resolve to the four extractor assets: 18
+     assets, no stubs, groups by layer (landing 4, staging 4,
+     intermediate 1, marts 7, seeds 2). 146 dbt tests load as asset
+     checks. orchestrate/project.py anchors paths at the repo root; the
+     dbt step makes DBT_DUCKDB_PATH absolute for the dbt process only.
+     .dagster_home/dagster.yaml is versioned: one run at a time. Eight
+     tests (commit 78b4b54). ADR-029.
+Checked: pytest 89 passed, 32 deselected; 18 assets; validate passed.
+Live: Materialize all from the UI went through the queue and the daemon:
+     run 3d272f4b, 18 materialisations, 146 checks passed, dbt build
+     PASS=213 under Dagster in 26 seconds of a 75-second run. NPPES landed
+     a third batch, all 2,239 from cache; history stayed (2239, 2239,
+     2239). A seed-only run (55cb6da3): 1 materialisation, 9 checks.
+     ingestion_log 19 to 23. The warehouse was rewritten in place and no
+     transform/data appeared.
+Finding: dagster-dbt runs dbt from transform/, while the profile's
+     warehouse path is relative to the repo root. Without the fix a
+     Dagster run would have built a new, empty warehouse under
+     transform/data, without an error. Caught in the sandbox first.
+Finding: 42 of the 188 dbt tests are not asset checks: 24 source tests
+     (enable_source_tests_as_checks fails to load against this project),
+     12 singular tests over several models, among them every
+     reconciliation test, and 6 tests on the ephemeral models. They are
+     not hidden: dagster-dbt logs each as an asset observation with a
+     warning. Correction: I said they are skipped when only some assets
+     are built. The seed-only run also ran the two vocabulary singular
+     tests (11 passes, not 9), because dbt's eager indirect selection
+     picks any test with a selected parent. S43 decides how to attach.
+Mutations: dbt started without the absolute path, the variable left in
+     the Dagster process, every asset in one group, the CMS extractor key
+     renamed, a relative path left relative, two runs allowed and asset
+     checks switched off: each failed its tests, as predicted.
+Not shown: a run held in the queue. The seed run was launched after the
+     full run had finished, so nothing waited. The daemon logged
+     "Maximum is 1" throughout, so the limit is read; S41 shows a held
+     run.
+Notes: my run_results prediction left out the 3 exposure no-ops. dbt
+     prints "Unable to do partial parsing because profile has changed"
+     on every Dagster run, since the absolute path differs from the
+     relative one parse used; a full parse costs a few seconds. The
+     snowflake connector warns about urllib3 on import; harmless.
+Next: plan S41, partitions: daily events, yearly CMS; first, hold one run
+      in the queue behind another.
