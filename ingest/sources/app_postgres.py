@@ -18,6 +18,11 @@ Two mechanisms implement that decision and both matter:
 
 Both tables are extracted independently with their own checkpoints, because
 they change at different rates and a failure in one should not stall the other.
+
+extract_window is the second path, for the orchestrator (ADR-030): a closed
+window of arrival time, created_at in [start, end), with no checkpoint read or
+written. The rule is the same one: rows are selected by when they arrived,
+never by when the event happened.
 """
 
 from __future__ import annotations
@@ -49,6 +54,14 @@ PART_SIZE = 50_000
 CURSOR_ITERSIZE = 10_000
 
 EPOCH = "1970-01-01T00:00:00+00:00"
+
+
+class WindowNotClosed(RuntimeError):
+    """The window ends later than now() - SAFETY_LAG on the database clock.
+
+    Rows stamped inside it may still be in uncommitted transactions (ADR-018),
+    so extracting it now could miss them for good.
+    """
 
 
 @dataclass(frozen=True)
@@ -191,6 +204,113 @@ def extract_table(
             rows=attempt.rows_read,
             parts=len(parts),
             watermark_to=high_water.isoformat(),
+        )
+        return batch, parts
+
+
+def _iter_window(
+    conn: psycopg.Connection, table: SourceTable, start: datetime, end: datetime
+) -> Iterator[dict[str, Any]]:
+    """Rows that arrived in [start, end), in arrival order."""
+    sql = f"""
+        SELECT *
+        FROM {table.name}
+        WHERE created_at >= %(start)s
+          AND created_at < %(end)s
+        ORDER BY created_at, {table.key_column}
+    """
+
+    with conn.cursor(name=f"window_{table.name}", row_factory=dict_row) as cur:
+        cur.itersize = CURSOR_ITERSIZE
+        cur.execute(sql, {"start": start, "end": end})
+        yield from cur
+
+
+def _require_closed(conn: psycopg.Connection, end: datetime) -> None:
+    """Refuse a window that is not yet safely in the past, on the database's
+    clock, for the same reason _iter_rows bounds its read there."""
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT %(end)s <= now() - interval '{SAFETY_LAG}'", {"end": end})
+        row = cur.fetchone()
+    if not row or not row[0]:
+        raise WindowNotClosed(
+            f"window ends at {end.isoformat()}, later than now() - {SAFETY_LAG}"
+        )
+
+
+def extract_window(
+    table: SourceTable,
+    start: datetime,
+    end: datetime,
+    writer: LandingWriter,
+    *,
+    runlog: RunLog,
+    dt: date | None = None,
+) -> tuple[Batch, list[LandedPart]] | None:
+    """Land the rows that arrived in [start, end). None if none did.
+
+    Arrival is created_at, as for the watermark (ADR-018). No checkpoint is
+    read or written, so any closed window can be extracted again; a re-run
+    lands the same rows as a new batch, which staging resolves by key and the
+    events fact absorbs by event_id (ADR-021, ADR-025). Every call leaves one
+    run-log row: success, no_new_rows, or failed.
+    """
+    if start.tzinfo is None or end.tzinfo is None:
+        raise ValueError("window bounds must be timezone-aware")
+    if start >= end:
+        raise ValueError(f"empty window: {start.isoformat()} to {end.isoformat()}")
+
+    batch = Batch.new(table.source_id, dt=dt)
+    bound = log.bind(table=table.name, batch_id=batch.batch_id)
+
+    with runlog.attempt(table.source_id) as attempt:
+        attempt.bind_batch(batch)
+        attempt.details.update(
+            window_from=start.isoformat(),
+            window_to=end.isoformat(),
+            safety_lag=SAFETY_LAG,
+        )
+        bound.info("postgres.window_start", start=start, end=end)
+
+        parts: list[LandedPart] = []
+        buffer: list[dict[str, Any]] = []
+
+        with psycopg.connect(_dsn()) as conn:
+            _require_closed(conn, end)
+            for row in _iter_window(conn, table, start, end):
+                buffer.append(row)
+                attempt.rows_read += 1
+                if len(buffer) >= PART_SIZE:
+                    parts.append(
+                        writer.write_part(buffer, batch=batch, part_number=len(parts))
+                    )
+                    buffer = []
+
+        if buffer:
+            parts.append(writer.write_part(buffer, batch=batch, part_number=len(parts)))
+
+        if not parts:
+            bound.info("postgres.window_empty", start=start, end=end)
+            attempt.mark_no_new_rows()
+            return None
+
+        manifest_key = writer.write_manifest(
+            batch=batch,
+            parts=parts,
+            source_query={
+                "table": table.name,
+                "window_column": "created_at",
+                "window_from": start.isoformat(),
+                "window_to": end.isoformat(),
+                "safety_lag": SAFETY_LAG,
+                "rows": attempt.rows_read,
+                "parts": len(parts),
+            },
+        )
+        attempt.record_landed(parts, manifest_key=manifest_key)
+
+        bound.info(
+            "postgres.window_extracted", rows=attempt.rows_read, parts=len(parts)
         )
         return batch, parts
 

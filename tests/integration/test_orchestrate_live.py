@@ -1,4 +1,5 @@
-"""The Dagster resources against real S3 and the built warehouse.
+"""The Dagster resources and partitions against real S3, the built warehouse
+and the live CMS catalog.
 
 Read-only: nothing is landed, so the landing_test/ redirect in this
 directory's conftest does not apply. The resources read landing/, the prefix
@@ -12,6 +13,9 @@ from typing import Any, Iterator
 import pytest
 from dagster import build_resources
 
+from ingest.core.http import HttpClient
+from ingest.sources import cms_part_d
+from orchestrate.assets.extract import CMS_RELEASE_YEARS
 from orchestrate.definitions import defs
 
 pytestmark = pytest.mark.integration
@@ -26,10 +30,19 @@ def resources() -> Iterator[Any]:
 
 def test_landing_lists_committed_batches(resources: Any) -> None:
     landing = resources.landing
-    assert len(landing.committed_batches("cms_part_d")) == 12
-    # NPPES lands a batch on every run (ADR-023 keeps them all), so only the
-    # floor is stable; CMS has exactly one per release year.
+    # A partition run lands its year again (ADR-030) and NPPES lands a batch
+    # per run (ADR-023), so only the floors are stable: one batch per release
+    # year, one NPPES lookup.
+    assert len(landing.committed_batches("cms_part_d")) >= len(CMS_RELEASE_YEARS)
     assert len(landing.committed_batches("nppes")) >= 1
+
+
+def test_cms_partitions_are_the_catalog_release_years() -> None:
+    """Fails the day CMS publishes a year the partitions do not list."""
+    with HttpClient(source="cms_part_d", base_url=cms_part_d.CMS_BASE_URL) as client:
+        releases = cms_part_d.releases_by_year(cms_part_d.discover_datasets(client))
+
+    assert tuple(releases) == CMS_RELEASE_YEARS
 
 
 def test_warehouse_reads_a_staging_view_over_s3(resources: Any) -> None:
