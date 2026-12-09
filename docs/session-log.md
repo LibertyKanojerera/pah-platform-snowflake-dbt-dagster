@@ -1509,3 +1509,48 @@ Notes: my run_results prediction left out the 3 exposure no-ops. dbt
      snowflake connector warns about urllib3 on import; harmless.
 Next: plan S41, partitions: daily events, yearly CMS; first, hold one run
       in the queue behind another.
+
+## S41 - 2026-12-09
+Did: plan S41, partitions. Asked first, since the plan's "daily on
+     patient events" met ADR-018 and ADR-025: events by arrival day,
+     CMS by a static list of release years. landing/cms_part_d has 12
+     partitions, 2013 to 2024, one year per run; a run lands that year's
+     release again from the catalog, as the CLI's --year path does.
+     landing/app_postgres_patient_events has daily UTC partitions from
+     2019-01-01; a run lands created_at in [start, end) through the new
+     ingest function extract_window, with no checkpoint, and any range of
+     days is one run. extract_window refuses a window whose end is not
+     yet past now() - 1 minute on the database clock. A live test holds
+     the years to the CMS catalog (commit 588bca7). ADR-030.
+Checked: pytest 95 passed, 37 deselected; the four window tests passed
+     against Postgres, in the sandbox (a local Postgres 16 with a seeded
+     cohort) and here.
+Live: a two-year CMS backfill made two runs; the second showed Queued
+     while the first ran, and the daemon held it ("Maximum is 1") until
+     the first finished. S40's missing evidence. 2020 landed 1,169 rows
+     and 2021 1,202, matching staging. Events 2021-09-11 landed 47 and
+     2021-03-02 landed 58, each the count of rows that arrived that day.
+     ingestion_log 23 to 28; CMS batches 12 to 14, event batches 1 to 3;
+     no checkpoint moved. dbt build passed 213 and staging and both facts
+     kept their counts (10,871 and 77,192): re-landed years and days
+     resolve to the same rows. The catalog test passed against CMS.
+Finding: the first events run failed because the SSO token had expired
+     overnight; fetching the Postgres secret raised before any
+     connection. The run log has a failed row, nothing landed, and the
+     partition showed red until it was run again. A schedule (S44) on
+     this machine meets the same wall whenever the SSO session lapses.
+Mutations: the window start made exclusive (every arrival sits on
+     midnight, so the window came back empty), the closed-window check
+     removed, naive bounds allowed, the events partitions a day late, a
+     2025 partition, events backfilled a day per run, and the missing
+     year's message removed: each failed its tests, as predicted.
+Notes: I predicted 2,898 event partitions on Dec 8; the UI showed 2,899
+     on Dec 9, one more closed day. backfill_policy is a beta parameter
+     in Dagster 1.13 and warns on every load. At 11:13 the code server
+     logged "No heartbeat received in 45 seconds" and restarted itself;
+     the location reloaded and no run was affected. Runs inside a
+     backfill are hidden from the Runs list unless "Show runs within
+     backfills" is ticked.
+Next: plan S42, a real backfill: every event arrival day in one run and
+      the twelve CMS years in twelve, then dbt, with the asset-graph
+      screenshot.
